@@ -1,0 +1,30 @@
+{
+  "n_rows_sales": 30490,
+  "n_products": 3049,
+  "n_stores": 10,
+  "n_categories": 3,
+  "n_depts": 7,
+  "n_states": 3,
+  "n_days": 1941,
+  "calendar_date_min": "2011-01-29",
+  "calendar_date_max": "2016-06-19",
+  "sales_date_max": "2016-05-22",
+  "total_units_sold": 66927173,
+  "zero_sales_pct": 68.0,
+  "mean_daily_sales": 1.1309,
+  "max_daily_sales": 763,
+  "sales_missing": 0,
+  "prices_missing": 0,
+  "sales_dups": 0,
+  "cal_dups": 0,
+  "prices_dups": 0,
+  "price_stats": {
+    "count": 6841121,
+    "min": 0.009999999776482582,
+    "mean": 4.41095495223999,
+    "median": 3.4700000286102295,
+    "max": 107.31999969482422
+  },
+  "holiday_days": 158,
+  "regular_days": 1783
+}

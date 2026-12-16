@@ -1,0 +1,109 @@
+# Case Study No. 135 – Problem Statement Q&A (`PS_QndA.md`)
+**RetailVision – AI-Based Customer Purchase Forecasting**
+
+---
+
+## Task 135.1 – Problem Identification
+
+### Q: Explain why product demand forecasting is a regression problem.
+**Easy Answer:**  
+In Machine Learning, **classification** predicts a category (like *Yes/No* or *Cat/Dog*), whereas **regression** predicts a **number** (like *15 units* or *240 units*).  
+Because we are predicting **how many units** of a product will be sold next week (a continuous number `>= 0`), product demand forecasting is a **regression problem**.
+
+- **Where implemented in code:**  
+  - Target column `weekly_sales` defined in `src/feature_engineering.py` (`TARGET_COLUMN = "weekly_sales"`).  
+  - Regression models trained in `src/model_training.py` (`train_all_models()`).
+
+---
+
+## Task 135.2 – Feature Engineering
+
+### Q(a): Identify five features that may influence product sales.
+**Easy Answer:**  
+1. **Last Week's Sales (`Previous_Week_Sales`)**: If a product sold well last week, it will likely sell well this week too.
+2. **4-Week Average Sales (`Previous_4_Week_Average`)**: Smooths out random ups and downs to show the product's normal weekly demand.
+3. **Selling Price (`Selling_Price`)**: Lower prices usually attract more buyers; higher prices can slow down sales.
+4. **Festival / Holiday (`Festival_Flag`, `Festival_Type`)**: People buy more during festivals and holidays.
+5. **Last Year's Sales (`Previous_Year_Sales`)**: Captures seasonal patterns that repeat every year.
+
+- **Where implemented in code:**  
+  - All 14 features are created in `src/feature_engineering.py` inside `create_features()`.
+
+---
+
+### Q(b): Explain how festival seasons and discount offers can be represented in the dataset.
+**Easy Answer:**  
+- **Festival Seasons:**  
+  We use two columns:
+  1. `Festival_Flag`: `1` if there is a holiday/event in that week, `0` if it is a normal week.
+  2. `Festival_Type`: Tells what kind of event it is (`Cultural`, `National`, `Religious`, `Sporting`, or `None`).
+- **Discount Offers:**  
+  The M5 dataset does not have an official "discount %" column, so we represent price drops honestly using:
+  1. `Price_Change_Percentage`: How much the price changed compared to last week.
+  2. `Price_Drop_Indicator`: `1` if the price dropped by more than 2% (`Price_Change_Percentage < -0.02`), `0` otherwise.
+
+- **Where implemented in code:**  
+  - `build_weekly_calendar()` in `src/preprocessing.py` (creates `festival_flag` and `festival_type`).  
+  - `create_features()` in `src/feature_engineering.py` (creates `Festival_Flag`, `Festival_Type`, `Price_Change_Percentage`, and `Price_Drop_Indicator`).
+
+---
+
+### Q(c): Why should historical sales be considered while predicting future demand?
+**Easy Answer:**  
+Past sales are the best clue for future sales because:
+1. **Trends & Habits:** Popular products stay popular, and slow-moving products stay slow.
+2. **Seasonality:** Sales from 52 weeks ago (`Previous_Year_Sales`) show whether a product spikes during a specific time of year.
+3. **No Cheating (No Data Leakage):** We only use sales from *before* the week we are predicting (`shift(1)`, `shift(2)`, `shift(52)`), so the model learns fairly without peeking at the future.
+
+- **Where implemented in code:**  
+  - `create_features()` in `src/feature_engineering.py` (lines computing `Previous_Week_Sales`, `Previous_2_Week_Sales`, `Previous_4_Week_Average`, and `Previous_Year_Sales`).  
+  - Verified by `test_feature_engineering_no_leakage()` in `tests/test_retailvision.py`.
+
+---
+
+## Task 135.3 – Model Evaluation
+
+### Q(a): Identify the best-performing model.
+**Easy Answer:**  
+- **In our M5 dataset implementation:** **Random Forest** is the best-performing model because it achieved the lowest Test MAE (**3.4603**) and lowest Test RMSE (**8.2055**), beating Gradient Boosting (MAE `3.4879`, RMSE `8.2813`) and Linear Regression (MAE `3.6019`, RMSE `8.2889`).
+- **In the university problem statement benchmarks:** **Gradient Boosting** had the lowest error (MAE `65`, RMSE `105`).
+
+- **Where implemented in code:**  
+  - Model training, comparison, and automatic selection of `best_model.pkl` happen in `train_all_models()` inside `src/model_training.py`.  
+  - Results are saved to `artifacts/model_metrics.json` and displayed on the **Model Comparison** page in `app/dashboard.py`.
+
+---
+
+### Q(b): Explain the difference between MAE and RMSE.
+**Easy Answer:**  
+Both measure how wrong our predictions are (lower = better):
+- **MAE (Mean Absolute Error):** Takes the average of all prediction errors (`|Actual - Predicted|`). Every mistake counts equally.
+- **RMSE (Root Mean Squared Error):** Squares each error first, averages them, and then takes the square root (`√[mean((Actual - Predicted)²)]`).
+
+- **Where implemented in code:**  
+  - `mean_absolute_error` and `root_mean_squared_error` are calculated in `train_all_models()` inside `src/model_training.py`.  
+  - Comparison charts are generated by `generate_evaluation_plots()` in `src/model_evaluation.py`.
+
+---
+
+### Q(c): Why can RMSE be more sensitive to large prediction errors?
+**Easy Answer:**  
+Because RMSE **squares** the error before averaging!  
+For example, an error of `2` becomes `2² = 4`, but an error of `10` becomes `10² = 100` (25× larger, not 5× larger). So a few really bad predictions (like missing a huge holiday spike) push RMSE up much more than MAE.
+
+- **Where implemented in code:**  
+  - Demonstrated in `src/model_training.py` and visualized in `eval_error_comparison.png` and `eval_residuals.png` via `src/model_evaluation.py`.
+
+---
+
+## Task 135.4 – Business Application
+
+### Q: Explain how accurate demand forecasting can reduce inventory costs and improve customer satisfaction.
+**Easy Answer:**  
+1. **Less Overstocking (Lower Holding Costs):** If you know you'll only sell 20 units, you don't buy 50—saving warehouse space and money.
+2. **Fewer Stockouts (Happier Customers):** If the model warns you that demand will jump next week, you order extra stock in advance so shelves stay full and customers don't leave empty-handed.
+3. **Smarter Ordering:** Store managers can plan replenishment based on data instead of guessing.
+
+- **Where implemented in code:**  
+  - `calculate_inventory_plan()` and `simulate_inventory_scenarios()` in `src/business_analysis.py` (compares *No Forecasting* vs. *RetailVision*).  
+  - Interactive **Inventory Insights** page in `app/dashboard.py`.

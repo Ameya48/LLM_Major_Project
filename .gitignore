@@ -1,0 +1,12 @@
+# Large raw & processed datasets
+m5-forecasting-accuracy/
+data/processed/
+
+# Large trained model binaries (can be regenerated via python3 -m src.model_training)
+models/*.pkl
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
